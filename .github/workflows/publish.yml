@@ -1,41 +1,28 @@
-# Publishes to the Comfy Registry — AUTOMATIC on every release.
-#
-# Fires on every push to main that changes pyproject.toml (i.e. every version
-# bump) and publishes the node WITH the per-version changelog read from NOTES.md,
-# so the Registry "Updates" section is populated.
-#
-# We invoke comfy-cli directly instead of the thin Comfy-Org/publish-node-action
-# because that action exposes no changelog input. The registry token stays the
-# encrypted REGISTRY_ACCESS_TOKEN secret — passed via env, never printed, masked
-# in logs. Keep NOTES.md at the repo root holding the CURRENT version's notes
-# (replaced each release; it becomes that version's changelog).
-# PLAIN TEXT ONLY in NOTES.md — the Comfy Registry does NOT render markdown in the
-# Updates/version notes, so no #, *, **, _, etc. (they show as literal characters).
-
-name: Publish to Comfy Registry
-
+name: Publish to Comfy registry
 on:
-  push:
-    branches: [main]
-    paths: ["pyproject.toml"]
   workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "pyproject.toml"
 
 permissions:
-  contents: read
+  issues: write
 
 jobs:
-  publish:
+  publish-node:
+    name: Publish Custom Node to registry
     runs-on: ubuntu-latest
+    if: ${{ github.repository_owner == 'bkidderz' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Check out code
+        uses: actions/checkout@v4
         with:
-          python-version: "3.12"
-      - name: Install comfy-cli
-        run: pip install comfy-cli
-      - name: First-run setup (non-interactive)
-        run: comfy --skip-prompt --no-enable-telemetry env
-      - name: Publish with changelog
-        run: comfy --skip-prompt --no-enable-telemetry node publish --token "$REGISTRY_TOKEN" --changelog-file NOTES.md
-        env:
-          REGISTRY_TOKEN: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
+          submodules: true
+      - name: Publish Custom Node
+        uses: Comfy-Org/publish-node-action@v1
+        with:
+          ## Add your own personal access token to your Github Repository secrets and reference it here.
+          personal_access_token: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
